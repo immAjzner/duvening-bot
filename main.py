@@ -3670,6 +3670,9 @@ def build_message(for_date=None):
                 )
             )
 
+    if is_chanukah(year, month, day):
+        shacharit.append("מזמור שיר חנוכת הבית לדוד")
+
     if (
         is_shabbat
         and not is_rosh_hashana_day
