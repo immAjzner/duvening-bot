@@ -248,9 +248,10 @@ def get_file(path):
         timeout=20,
     )
 
-    if response.status_code != 200:
+    if response.status_code == 404:
         return None, None
 
+    response.raise_for_status()
     data = response.json()
     content = base64.b64decode(data["content"]).decode("utf-8")
 
@@ -284,6 +285,7 @@ def save_file(path, content_obj, sha, message):
         timeout=20,
     )
     response.raise_for_status()
+    return response.json()["content"]["sha"]
 
 
 # ===== USERS =====
@@ -309,31 +311,17 @@ def get_last_run():
     return get_file(LAST_RUN_FILE)
 
 
-def save_last_run(today_str, sha):
-    save_file(
+def save_last_run(today_str, sha, *, sent_to=None):
+    state = {"date": today_str}
+    if sent_to is not None:
+        state["sent_to"] = sent_to
+
+    return save_file(
         LAST_RUN_FILE,
-        {"date": today_str},
+        state,
         sha,
         "update last run",
     )
-
-
-# ===== SCHEDULING =====
-def should_send_now():
-    now = datetime.now(TZ)
-
-    if now.hour != 4:
-        return False
-
-    today_str = now.date().isoformat()
-    last_run, sha = get_last_run()
-
-    if last_run and last_run.get("date") == today_str:
-        return False
-
-    save_last_run(today_str, sha)
-
-    return True
 
 
 # ===== TELEGRAM =====
@@ -367,11 +355,41 @@ def send(chat_id, msg):
     response.raise_for_status()
 
 
-def broadcast(msg):
-    users, _ = get_users()
+def broadcast(today, *, manual):
+    today_str = today.isoformat()
+    last_run, sha = get_last_run()
+    sent_to = []
+    if manual:
+        sha = save_last_run(today_str, sha, sent_to=sent_to)
+    elif last_run and last_run.get("date") == today_str:
+        # A date without recipient progress marks a completed broadcast.
+        if "sent_to" not in last_run:
+            return
+        sent_to = last_run["sent_to"]
 
-    for user in users:
-        send(user, msg)
+    users, _ = get_users()
+    pending = [user for user in users if user not in sent_to]
+    if not pending:
+        save_last_run(today_str, sha)
+        return
+
+    msg = build_daily_digest(today)
+    remaining = len(pending)
+    for user in pending:
+        if not manual and datetime.now(TZ).hour >= 11:
+            break
+
+        try:
+            send(user, msg)
+        except requests.RequestException:
+            continue
+
+        sent_to.append(user)
+        remaining -= 1
+        sha = save_last_run(today_str, sha, sent_to=sent_to if remaining else None)
+
+    if remaining:
+        raise RuntimeError(f"Daily digest still pending for {remaining} subscriber(s)")
 
 
 # ===== FORMAT =====
@@ -4506,19 +4524,15 @@ def main():
         return
 
     manual = is_manual_dispatch_run()
+    now = datetime.now(TZ)
 
-    if not manual and not should_send_now():
+    if not manual and not (4 <= now.hour < 11):
         return
 
     if is_shabbat() or is_yomtov_today():
         return
 
-    if manual:
-        today_str = today_jerusalem().isoformat()
-        _, sha = get_last_run()
-        save_last_run(today_str, sha)
-
-    broadcast(build_daily_digest())
+    broadcast(now.date(), manual=manual)
 
 
 if __name__ == "__main__":
