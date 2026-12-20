@@ -322,7 +322,7 @@ def save_last_run(today_str, sha):
 def should_send_now():
     now = datetime.now(TZ)
 
-    if not (2 <= now.hour <= 10):
+    if now.hour != 4:
         return False
 
     today_str = now.date().isoformat()
