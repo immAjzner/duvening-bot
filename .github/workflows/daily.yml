@@ -2,7 +2,11 @@ name: Daily Tefillah Update
 
 on:
   schedule:
+    # Keep polling Telegram for new subscriptions throughout the day.
     - cron: '*/5 * * * *'
+    # Aim for the 4 a.m. hour and keep attempting through the 10 a.m. hour.
+    - cron: '7,23,39 4-10 * * *'
+      timezone: Asia/Jerusalem
   workflow_dispatch:
     inputs:
       preview_date:
@@ -13,6 +17,10 @@ on:
         description: "With preview_date: number of preview messages (0 means 1). Without it: 0 = normal run, N>0 = N previews from today. Previews go only to MY_CHAT_ID."
         required: false
         default: "0"
+
+concurrency:
+  group: tefillah-digest
+  queue: max
 
 jobs:
   run:
@@ -33,7 +41,7 @@ jobs:
           CHAT_ID: ${{ secrets.CHAT_ID }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # workflow_dispatch => MANUAL_RUN=1: full broadcast anytime (FORCE_SEND=0), no morning window / no "already today" skip.
-          # schedule => MANUAL_RUN=0: once per civil day in the morning window using last_run.json
+          # schedule => MANUAL_RUN=0: retry pending deliveries between 04:00 and 11:00 Israel time.
           MANUAL_RUN: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
           # An optional date always takes the private preview path and never broadcasts.
           PREVIEW_DATE: ${{ github.event.inputs.preview_date || '' }}
