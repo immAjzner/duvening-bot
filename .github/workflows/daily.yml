@@ -2,8 +2,8 @@ name: Daily Tefillah Update
 
 on:
   schedule:
-    # Start at 4:07 a.m. and retry hourly through 10:07 a.m. Israel time.
-    - cron: '7 4-10 * * *'
+    # Start at 3:07 a.m. and retry hourly through 10:07 a.m. Israel time.
+    - cron: '7 3-10 * * *'
       timezone: Asia/Jerusalem
   workflow_dispatch:
     inputs:
