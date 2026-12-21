@@ -4480,7 +4480,9 @@ def advance_after_digest_bundle(start_day):
 
 # ===== MAIN =====
 def main():
-    poll_updates()
+    manual = is_manual_dispatch_run()
+    if manual:
+        poll_updates()
 
     force_count = parse_force_send_count()
 
@@ -4523,7 +4525,6 @@ def main():
 
         return
 
-    manual = is_manual_dispatch_run()
     now = datetime.now(TZ)
 
     if not manual and not (4 <= now.hour < 11):
