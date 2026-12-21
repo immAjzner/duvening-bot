@@ -5,6 +5,7 @@ import base64
 import html
 import re
 from datetime import datetime, date, timedelta
+from time import sleep
 from zoneinfo import ZoneInfo
 from convertdate import hebrew
 from pyluach import dates, parshios
@@ -4525,12 +4526,21 @@ def main():
 
         return
 
-    now = datetime.now(TZ)
-
-    if not manual and not (4 <= now.hour < 11):
+    if is_shabbat() or is_yomtov_today():
         return
 
-    if is_shabbat() or is_yomtov_today():
+    now = datetime.now(TZ)
+    if (
+        not manual
+        and now.hour == 3
+        and os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+    ):
+        send_at = now.replace(hour=4, minute=0, second=0, microsecond=0)
+        print("Waiting until 04:00 Israel time before sending", flush=True)
+        sleep(send_at.timestamp() - now.timestamp())
+        now = datetime.now(TZ)
+
+    if not manual and not (4 <= now.hour < 11):
         return
 
     broadcast(now.date(), manual=manual)
