@@ -2,10 +2,8 @@ name: Daily Tefillah Update
 
 on:
   schedule:
-    # Keep polling Telegram for new subscriptions throughout the day.
-    - cron: '*/5 * * * *'
-    # Aim for the 4 a.m. hour and keep attempting through the 10 a.m. hour.
-    - cron: '7,23,39 4-10 * * *'
+    # Start at 4:07 a.m. and retry hourly through 10:07 a.m. Israel time.
+    - cron: '7 4-10 * * *'
       timezone: Asia/Jerusalem
   workflow_dispatch:
     inputs:
