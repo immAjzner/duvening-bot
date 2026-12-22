@@ -74,6 +74,9 @@ def is_manual_dispatch_run():
     if value in ("1", "true", "yes"):
         return True
 
+    if value in ("0", "false", "no"):
+        return False
+
     return (
         os.environ.get("GITHUB_EVENT_NAME") or ""
     ).strip() == "workflow_dispatch"
