@@ -7,6 +7,10 @@ on:
       timezone: Asia/Jerusalem
   workflow_dispatch:
     inputs:
+      scheduled_delivery:
+        description: "Use the morning send window and retry only recipients who are still waiting."
+        type: boolean
+        default: false
       preview_date:
         description: "Optional preview date (YYYY-MM-DD). Sends only to MY_CHAT_ID; never broadcasts."
         required: false
@@ -38,9 +42,8 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # workflow_dispatch => MANUAL_RUN=1: full broadcast anytime (FORCE_SEND=0), no morning window / no "already today" skip.
-          # schedule => MANUAL_RUN=0: retry pending deliveries between 04:00 and 11:00 Israel time.
-          MANUAL_RUN: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          # A scheduled API dispatch uses the same delivery checks as cron.
+          MANUAL_RUN: ${{ github.event_name == 'workflow_dispatch' && !inputs.scheduled_delivery && '1' || '0' }}
           # An optional date always takes the private preview path and never broadcasts.
           PREVIEW_DATE: ${{ github.event.inputs.preview_date || '' }}
           # Scheduled runs have no workflow inputs; this falls back to 0. Manual runs use the value below (0, 1, 3, ...).
